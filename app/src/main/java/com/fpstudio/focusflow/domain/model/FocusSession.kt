@@ -1,7 +1,9 @@
 package com.fpstudio.focusflow.domain.model
 
+import java.util.UUID
+
 data class FocusSession(
-    val id: String = "",
+    val id: String = UUID.randomUUID().toString(),
     val title: String = "Deep Work Session",
     val startTime: Long = System.currentTimeMillis(),
     val endTime: Long? = null,

@@ -4,6 +4,7 @@ import com.fpstudio.focusflow.data.local.FocusSessionDao
 import com.fpstudio.focusflow.data.mapper.toDomain
 import com.fpstudio.focusflow.data.mapper.toEntity
 import com.fpstudio.focusflow.data.mapper.toSaveRequest
+import com.fpstudio.focusflow.data.mapper.toSummary
 import com.fpstudio.focusflow.data.remote.FocusFlowApi
 import com.fpstudio.focusflow.domain.model.FocusSession
 import com.fpstudio.focusflow.domain.model.SessionSummary
@@ -38,8 +39,20 @@ class FocusSessionRepositoryImpl @Inject constructor(
 
     override suspend fun getSessionHistory(): Result<List<SessionSummary>> = withContext(Dispatchers.IO) {
         try {
-            val history = api.getSessions().map { it.toDomain() }
-            Result.success(history)
+            val localSessions = dao.getAllSessions().map { it.toDomain().toSummary() }
+            
+            val remoteSessions = try {
+                api.getSessions().map { it.toDomain() }
+            } catch (e: Exception) {
+                emptyList()
+            }
+            
+            // Merge both lists, giving priority to local because of our mock API limitations
+            val merged = (localSessions + remoteSessions)
+                .distinctBy { it.id }
+                .sortedByDescending { it.isoDate }
+
+            Result.success(merged)
         } catch (e: Exception) {
             Result.failure(e)
         }

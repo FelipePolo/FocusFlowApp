@@ -86,3 +86,27 @@ fun com.fpstudio.focusflow.data.remote.SessionDetailDto.toDomain(): FocusSession
         fullSummary = fullSummary
     )
 }
+
+fun FocusSession.toSummary(): SessionSummary {
+    val formatter = SimpleDateFormat("MMM dd, hh:mm a", Locale.US)
+    val isoFormatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
+    val date = java.util.Date(startTime)
+    
+    val m = durationSeconds / 60
+    val s = durationSeconds % 60
+    val formattedDuration = if (m > 0) "${m}m ${s}s" else "${s}s"
+
+    return SessionSummary(
+        id = id,
+        title = title,
+        dateLabel = formatter.format(date),
+        isoDate = isoFormatter.format(date),
+        durationLabel = formattedDuration,
+        durationSeconds = durationSeconds,
+        totalDistractions = distractions,
+        noiseDistractions = noiseAlerts,
+        movementDistractions = movementAlerts
+    )
+}
